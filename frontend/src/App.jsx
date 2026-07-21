@@ -359,8 +359,7 @@ function NotifySection() {
           <h2>Get an email when a game is posted</h2>
         </div>
         <p className="hint">
-          Optional — pick the sports you care about and we&rsquo;ll email you the
-          ground, time and slots left whenever one is hosted. No account needed.
+           Enter your email and choose your sports, and we'll email you each time a new game in them is posted. No account needed.
         </p>
 
         <div className="field">
