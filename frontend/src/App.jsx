@@ -204,7 +204,7 @@ function HostForm({ onCreated }) {
         </div>
         <div className="field full">
           <label>Friends coming with you <span className="opt">(besides you)</span></label>
-          <Stepper value={f.hostCompanions} onChange={setCompanions} suffix="" />
+          <Stepper value={f.hostCompanions} onChange={setCompanions} suffix=" " />
         </div>
         <div className="field full">
           <label>Notes <span className="opt">(optional)</span></label>
@@ -427,7 +427,7 @@ function JoinBox({ game, onDone, onCancel }) {
         </div>
         <div className="field full">
           <label>Friends coming with you <span className="opt">(besides you)</span></label>
-          <Stepper value={f.companions} onChange={setCompanions} suffix="" />
+          <Stepper value={f.companions} onChange={setCompanions} suffix=" " />
         </div>
       </div>
       <div style={{ display: "flex", gap: 10 }}>
