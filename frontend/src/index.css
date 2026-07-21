@@ -8,7 +8,7 @@
   --bg-2: #f3f5fd;
   --card: #ffffff;
   --ink: #1a1633;         /* near-black, indigo tinted */
-  --muted: #6b6a86;       /* muted indigo-grey */
+  --muted: #1d1a6e;       /* muted indigo-grey */
   --border: #e0e3f2;
   --border-2: #d3d7ee;
   --radius: 16px;
@@ -105,6 +105,12 @@ body {
 }
 .how h3 { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 16px; margin: 0 0 5px; }
 .how p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+
+
+/* ---------- intro ---------- */
+.intro { margin: 24px 0 18px; }
+.intro h1 { font-family: "Archivo", sans-serif; font-weight: 900; font-size: 1.7rem; line-height: 1.1; letter-spacing: -0.5px; margin: 0 0 6px; color: var(--indigo); }
+.intro p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.5; max-width: 60ch; }
 
 /* ---------- generic card ---------- */
 .card {
@@ -232,6 +238,7 @@ footer .fl { display: flex; align-items: center; justify-content: center; gap: 8
 footer img { width: 22px; height: 22px; opacity: 0.85; }
 
 @media (max-width: 760px) {
+  .intro h1 { font-size: 1.35rem; }
   .hero { padding: 32px 0 84px; }
   .hero-grid { grid-template-columns: 1fr; gap: 26px; }
   .hero-badge { width: 150px; height: 150px; order: -1; justify-self: start; }
