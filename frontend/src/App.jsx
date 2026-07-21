@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 // Render URL (e.g. https://playkgp-api.onrender.com). Falls back to localhost.
 const API = import.meta.env.VITE_API_URL || "http://localhost:3001";
 const LOGO = "/iitkgp-logo.png";
+const JSON_HEADERS = { "Content-Type": "application/json" };
 
 const SPORTS = [
   { name: "Badminton", color: "#16a34a" },
@@ -25,14 +26,35 @@ const YEARS = [
   "M.Tech", "MSc", "MBA", "PhD", "Other",
 ];
 
+/* -------------------- Local token storage --------------------
+   No accounts: when you host or join, the server hands back a private
+   token. We keep it in the browser so only you can edit/cancel/leave. */
+const LS_HOST = "kgp_host_tokens"; // { [gameId]: token }
+const LS_MINE = "kgp_my_players";  // { [gameId]: { playerId, token } }
+
+function readLS(key) {
+  try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
+}
+function writeLS(key, obj) {
+  try { localStorage.setItem(key, JSON.stringify(obj)); } catch { /* ignore */ }
+}
+const hostTokens = {
+  get: (id) => readLS(LS_HOST)[id],
+  set: (id, token) => { const m = readLS(LS_HOST); m[id] = token; writeLS(LS_HOST, m); },
+  del: (id) => { const m = readLS(LS_HOST); delete m[id]; writeLS(LS_HOST, m); },
+};
+const myPlayers = {
+  get: (id) => readLS(LS_MINE)[id],
+  set: (id, v) => { const m = readLS(LS_MINE); m[id] = v; writeLS(LS_MINE, m); },
+  del: (id) => { const m = readLS(LS_MINE); delete m[id]; writeLS(LS_MINE, m); },
+};
+
 export default function App() {
   return (
     <>
       <TopBar />
       <div className="wrap">
-        {/* Actions come first — host, join, and see open games right away. */}
         <MainSection />
-        {/* Alerts are secondary, so they sit below the fold. */}
         <NotifySection />
       </div>
       <Footer />
@@ -75,7 +97,6 @@ function MainSection() {
 
   return (
     <section className="section" id="play">
-      {/* One-line explainer — no long marketing copy. */}
       <div className="intro">
         <h1>Find people to play with at IIT KGP.</h1>
         <p>Host a game at any hall ground or join one below. Followers of that sport get an email the moment it&rsquo;s posted.</p>
@@ -93,7 +114,7 @@ function MainSection() {
       {tab === "host" ? (
         <HostForm onCreated={() => { loadGames(); setTab("browse"); }} />
       ) : (
-        <BrowseGames games={games} loading={loading} onJoined={loadGames} />
+        <BrowseGames games={games} loading={loading} onChange={loadGames} />
       )}
     </section>
   );
@@ -102,11 +123,12 @@ function MainSection() {
 function HostForm({ onCreated }) {
   const [f, setF] = useState({
     hostName: "", hostHall: "", hostYear: "", sport: "", hall: "",
-    playersNeeded: "", gameDate: "", gameTime: "", notes: "",
+    playersNeeded: "", gameDate: "", gameTime: "", notes: "", hostCompanions: 0,
   });
   const [state, setState] = useState({ msg: "", type: "" });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const setCompanions = (n) => setF({ ...f, hostCompanions: Math.max(0, n) });
 
   async function submit() {
     setBusy(true);
@@ -114,11 +136,13 @@ function HostForm({ onCreated }) {
     try {
       const r = await fetch(`${API}/api/games`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: JSON_HEADERS,
         body: JSON.stringify(f),
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Failed");
+      // Remember our host token so we can manage/cancel this game later.
+      if (data.game?.id && data.game?.token) hostTokens.set(data.game.id, data.game.token);
       onCreated();
     } catch (e) {
       setState({ msg: e.message, type: "err" });
@@ -167,7 +191,7 @@ function HostForm({ onCreated }) {
           </select>
         </div>
         <div className="field">
-          <label>Players needed</label>
+          <label>Players needed <span className="opt">(total)</span></label>
           <input type="number" min="1" value={f.playersNeeded} onChange={set("playersNeeded")} placeholder="e.g. 4" />
         </div>
         <div className="field">
@@ -177,6 +201,10 @@ function HostForm({ onCreated }) {
         <div className="field">
           <label>Time</label>
           <input type="time" value={f.gameTime} onChange={set("gameTime")} />
+        </div>
+        <div className="field full">
+          <label>Friends coming with you <span className="opt">(besides you)</span></label>
+          <Stepper value={f.hostCompanions} onChange={setCompanions} suffix="with me" />
         </div>
         <div className="field full">
           <label>Notes <span className="opt">(optional)</span></label>
@@ -192,7 +220,7 @@ function HostForm({ onCreated }) {
   );
 }
 
-function BrowseGames({ games, loading, onJoined }) {
+function BrowseGames({ games, loading, onChange }) {
   if (loading) return <div className="card empty">Loading games…</div>;
   if (games.length === 0)
     return (
@@ -203,24 +231,93 @@ function BrowseGames({ games, loading, onJoined }) {
     );
   return (
     <div className="games">
-      {games.map((g) => <GameCard key={g.id} g={g} onJoined={onJoined} />)}
+      {games.map((g) => <GameCard key={g.id} g={g} onChange={onChange} />)}
     </div>
   );
 }
 
-function GameCard({ g, onJoined }) {
+/* Small +/- number control, reused in a few places */
+function Stepper({ value, onChange, min = 0, max = 50, suffix = "", disabled = false }) {
+  return (
+    <div className="stepper">
+      <button type="button" onClick={() => onChange(value - 1)} disabled={disabled || value <= min}>−</button>
+      <span className="val"><b>{value}</b>{suffix ? ` ${suffix}` : ""}</span>
+      <button type="button" onClick={() => onChange(value + 1)} disabled={disabled || value >= max}>+</button>
+    </div>
+  );
+}
+
+function GameCard({ g, onChange }) {
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
   const date = new Date(g.game_date).toLocaleDateString("en-IN", {
     weekday: "short", day: "numeric", month: "short",
   });
-  const joined = g.players?.length || 0;
+
+  // Headcount counts real people: the host + their friends, plus every
+  // joiner + their friends.
+  const hostHeads = 1 + (g.host_companions || 0);
+  const playerHeads = (g.players || []).reduce((a, p) => a + 1 + (p.companions || 0), 0);
+  const filled = hostHeads + playerHeads;
+  const needed = g.players_needed;
+  const left = Math.max(0, needed - filled);
+  const full = filled >= needed;
+
+  const hostToken = hostTokens.get(g.id);
+  const mine = myPlayers.get(g.id); // { playerId, token } | undefined
+  const isHost = !!hostToken;
+  const myRow = mine ? (g.players || []).find((p) => p.id === mine.playerId) : null;
+  const isJoined = !!myRow;
+
+  async function call(url, method, body) {
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await fetch(url, { method, headers: JSON_HEADERS, body: JSON.stringify(body) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Failed");
+      return true;
+    } catch (e) {
+      setErr(e.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setHostCompanions(n) {
+    if (await call(`${API}/api/games/${g.id}`, "PATCH", { token: hostToken, hostCompanions: n }))
+      onChange();
+  }
+  async function cancelGame() {
+    if (!window.confirm("Cancel this game for everyone?")) return;
+    if (await call(`${API}/api/games/${g.id}`, "DELETE", { token: hostToken })) {
+      hostTokens.del(g.id);
+      onChange();
+    }
+  }
+  async function setMyCompanions(n) {
+    if (await call(`${API}/api/games/${g.id}/players/${mine.playerId}`, "PATCH", { token: mine.token, companions: n }))
+      onChange();
+  }
+  async function leaveGame() {
+    if (await call(`${API}/api/games/${g.id}/players/${mine.playerId}`, "DELETE", { token: mine.token })) {
+      myPlayers.del(g.id);
+      onChange();
+    }
+  }
 
   return (
     <div className="game" style={{ "--sport": sportColor(g.sport) }}>
       <div className="top">
         <div>
           <div className="sport">{g.sport}</div>
-          <div className="where">at {g.hall} ground · hosted by {g.host_name} ({g.host_hall}, {g.host_year})</div>
+          <div className="where">
+            at {g.hall} ground · hosted by {g.host_name} ({g.host_hall}, {g.host_year})
+            {g.host_companions > 0 && ` · +${g.host_companions} with them`}
+          </div>
         </div>
         <div className="when">
           <div className="d">{date}</div>
@@ -229,34 +326,56 @@ function GameCard({ g, onJoined }) {
       </div>
 
       <div className="meta">
-        <span className="stat">Players needed <b>{g.players_needed}</b></span>
-        <span className="stat">Joined so far <b>{joined}</b></span>
+        <span className="stat">Players needed <b>{needed}</b></span>
+        <span className="stat">Coming so far <b>{filled}</b></span>
+        {full
+          ? <span className="full-tag">Full</span>
+          : <span className="stat">Spots left <b>{left}</b></span>}
       </div>
 
       {g.notes && <div className="notes">{g.notes}</div>}
 
-      {joined > 0 && (
-        <div className="roster">
-          {g.players.map((p) => (
-            <span className="pill" key={p.id}>{p.name} · {p.hall} · {p.year}</span>
-          ))}
-        </div>
-      )}
+      <div className="roster">
+        <span className="pill host">
+          {g.host_name} (host){g.host_companions > 0 ? ` +${g.host_companions}` : ""} · {g.host_hall}
+        </span>
+        {(g.players || []).map((p) => (
+          <span className={`pill ${mine && p.id === mine.playerId ? "me" : ""}`} key={p.id}>
+            {p.name}{p.companions > 0 ? ` +${p.companions}` : ""} · {p.hall} · {p.year}
+          </span>
+        ))}
+      </div>
 
-      {open ? (
-        <JoinBox game={g} onDone={() => { setOpen(false); onJoined(); }} onCancel={() => setOpen(false)} />
+      {/* Controls depend on who you are for this game */}
+      {isHost ? (
+        <div className="controls">
+          <span className="ctl-label">Coming with you:</span>
+          <Stepper value={g.host_companions || 0} onChange={setHostCompanions} suffix="friends" disabled={busy} />
+          <button className="btn small ghost danger" onClick={cancelGame} disabled={busy}>Cancel game</button>
+        </div>
+      ) : isJoined ? (
+        <div className="controls">
+          <span className="ctl-label">Coming with you:</span>
+          <Stepper value={myRow.companions || 0} onChange={setMyCompanions} suffix="friends" disabled={busy} />
+          <button className="btn small ghost danger" onClick={leaveGame} disabled={busy}>Leave game</button>
+        </div>
+      ) : open ? (
+        <JoinBox game={g} onDone={() => { setOpen(false); onChange(); }} onCancel={() => setOpen(false)} />
       ) : (
         <button className="btn small" onClick={() => setOpen(true)}>I'm in</button>
       )}
+
+      {err && <p className="msg err">{err}</p>}
     </div>
   );
 }
 
 function JoinBox({ game, onDone, onCancel }) {
-  const [f, setF] = useState({ name: "", hall: "", year: "", email: "" });
+  const [f, setF] = useState({ name: "", hall: "", year: "", email: "", companions: 0 });
   const [state, setState] = useState({ msg: "", type: "" });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const setCompanions = (n) => setF({ ...f, companions: Math.max(0, n) });
 
   async function submit() {
     if (!f.name || !f.hall || !f.year)
@@ -266,11 +385,14 @@ function JoinBox({ game, onDone, onCancel }) {
     try {
       const r = await fetch(`${API}/api/games/${game.id}/join`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: JSON_HEADERS,
         body: JSON.stringify(f),
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Failed");
+      // Remember our spot so we can edit/leave later.
+      if (data.player?.id && data.player?.token)
+        myPlayers.set(game.id, { playerId: data.player.id, token: data.player.token });
       onDone();
     } catch (e) {
       setState({ msg: e.message, type: "err" });
@@ -302,6 +424,10 @@ function JoinBox({ game, onDone, onCancel }) {
         <div className="field">
           <label>Email <span className="opt">(optional — for {game.sport} alerts)</span></label>
           <input type="email" value={f.email} onChange={set("email")} placeholder="you@gmail.com" />
+        </div>
+        <div className="field full">
+          <label>Friends coming with you <span className="opt">(besides you)</span></label>
+          <Stepper value={f.companions} onChange={setCompanions} suffix="with me" />
         </div>
       </div>
       <div style={{ display: "flex", gap: 10 }}>
@@ -336,7 +462,7 @@ function NotifySection() {
     try {
       const r = await fetch(`${API}/api/subscribe`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: JSON_HEADERS,
         body: JSON.stringify({ email, sports: picked }),
       });
       const data = await r.json();
