@@ -29,11 +29,11 @@ export default function App() {
   return (
     <>
       <TopBar />
-      <Hero />
       <div className="wrap">
-        <HowItWorks />
-        <NotifySection />
+        {/* Actions come first — host, join, and see open games right away. */}
         <MainSection />
+        {/* Alerts are secondary, so they sit below the fold. */}
+        <NotifySection />
       </div>
       <Footer />
     </>
@@ -54,162 +54,7 @@ function TopBar() {
   );
 }
 
-function Hero() {
-  return (
-    <header className="hero">
-      <img className="watermark" src={LOGO} alt="" aria-hidden="true" />
-      <div className="wrap hero-grid">
-        <div>
-          <p className="eyebrow">Sports at IIT Kharagpur</p>
-          <h1>Find people to play with — <em>in minutes.</em></h1>
-          <p className="lead">
-            Post a game at any hall ground, say how many players you need, and
-            students who follow that sport get an email right away. No account,
-            no group-chat spamming. Just show up and play.
-          </p>
-          <div className="hero-cta">
-            <a className="btn" href="#play">Host or join a game</a>
-            <a className="btn light" href="#notify">Get game alerts</a>
-          </div>
-        </div>
-        <div className="hero-badge">
-          <img src={LOGO} alt="IIT Kharagpur logo" />
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function HowItWorks() {
-  const steps = [
-    { n: "1", h: "Post or follow", p: "Host a game in a few taps, or add your email and pick the sports you care about." },
-    { n: "2", h: "Everyone hears", p: "The moment a game is posted, everyone following that sport gets an email with the ground, time and slots left." },
-    { n: "3", h: "Join & play", p: "Tap “I’m in” with your name, hall and year. When enough people join, the game is on." },
-  ];
-  return (
-    <section className="how">
-      {steps.map((s) => (
-        <div className="step" key={s.n}>
-          <div className="n">{s.n}</div>
-          <h3>{s.h}</h3>
-          <p>{s.p}</p>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-/* -------------------- Notifications -------------------- */
-function NotifySection() {
-  const [email, setEmail] = useState("");
-  const [picked, setPicked] = useState([]);
-  const [state, setState] = useState({ msg: "", type: "" });
-  const [busy, setBusy] = useState(false);
-
-  const allOn = picked.length === SPORTS.length;
-  const toggle = (name) =>
-    setPicked((p) => (p.includes(name) ? p.filter((x) => x !== name) : [...p, name]));
-  const toggleAll = () => setPicked(allOn ? [] : SPORTS.map((s) => s.name));
-
-  async function submit() {
-    if (!email) return setState({ msg: "Add your email first.", type: "err" });
-    if (picked.length === 0)
-      return setState({ msg: "Tick at least one sport (or Select all).", type: "err" });
-    setBusy(true);
-    setState({ msg: "", type: "" });
-    try {
-      const r = await fetch(`${API}/api/subscribe`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, sports: picked }),
-      });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error || "Failed");
-      setState({ msg: "Done! You'll get an email whenever one of these is posted.", type: "ok" });
-      setEmail("");
-      setPicked([]);
-    } catch (e) {
-      setState({ msg: e.message, type: "err" });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="section" id="notify">
-      <div className="card notify">
-        <div className="head">
-          <div className="bell">🔔</div>
-          <h2>Get an email when a game is posted</h2>
-        </div>
-        <p className="hint">
-          Add your email and choose the sports you want alerts for. Whenever
-          someone hosts one of them, we'll email you the ground, time and how
-          many players are needed &mdash; so you can join before it fills up. It's
-          optional and you never need an account.
-        </p>
-
-        <div className="field">
-          <label>Your email</label>
-          <input
-            type="email"
-            placeholder="you@gmail.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-
-        <div className="pick-head">
-          <label>Sports you want alerts for</label>
-          <span className="note">Choose as many as you like</span>
-        </div>
-        <div className="pick-head" style={{ marginTop: 2 }}>
-          <span className="count">
-            {picked.length === 0
-              ? "None selected yet"
-              : `${picked.length} sport${picked.length > 1 ? "s" : ""} selected`}
-          </span>
-        </div>
-
-        <div className="checkgrid">
-          <button
-            type="button"
-            className={`checkitem all ${allOn ? "on" : ""}`}
-            aria-pressed={allOn}
-            onClick={toggleAll}
-          >
-            <span className="box">{allOn ? "✓" : ""}</span>
-            {allOn ? "All sports selected" : "Select all sports"}
-          </button>
-
-          {SPORTS.map((s) => {
-            const on = picked.includes(s.name);
-            return (
-              <button
-                type="button"
-                key={s.name}
-                className={`checkitem ${on ? "on" : ""}`}
-                aria-pressed={on}
-                onClick={() => toggle(s.name)}
-              >
-                <span className="box">{on ? "✓" : ""}</span>
-                {s.name}
-                <span className="sportdot" style={{ background: s.color }} />
-              </button>
-            );
-          })}
-        </div>
-
-        <button className="btn" onClick={submit} disabled={busy}>
-          {busy ? "Saving…" : "Notify me"}
-        </button>
-        {state.msg && <p className={`msg ${state.type}`}>{state.msg}</p>}
-      </div>
-    </section>
-  );
-}
-
-/* -------------------- Host / Browse tabs -------------------- */
+/* -------------------- Host / Browse tabs (front and center) -------------------- */
 function MainSection() {
   const [tab, setTab] = useState("browse");
   const [games, setGames] = useState([]);
@@ -230,6 +75,12 @@ function MainSection() {
 
   return (
     <section className="section" id="play">
+      {/* One-line explainer — no long marketing copy. */}
+      <div className="intro">
+        <h1>Find people to play with at IIT KGP.</h1>
+        <p>Host a game at any hall ground or join one below. Followers of that sport get an email the moment it&rsquo;s posted.</p>
+      </div>
+
       <div className="tabs">
         <button className={`tab ${tab === "browse" ? "on" : ""}`} onClick={() => setTab("browse")}>
           Open games
@@ -461,6 +312,114 @@ function JoinBox({ game, onDone, onCancel }) {
       </div>
       {state.msg && <p className={`msg ${state.type}`}>{state.msg}</p>}
     </div>
+  );
+}
+
+/* -------------------- Notifications (secondary, at the bottom) -------------------- */
+function NotifySection() {
+  const [email, setEmail] = useState("");
+  const [picked, setPicked] = useState([]);
+  const [state, setState] = useState({ msg: "", type: "" });
+  const [busy, setBusy] = useState(false);
+
+  const allOn = picked.length === SPORTS.length;
+  const toggle = (name) =>
+    setPicked((p) => (p.includes(name) ? p.filter((x) => x !== name) : [...p, name]));
+  const toggleAll = () => setPicked(allOn ? [] : SPORTS.map((s) => s.name));
+
+  async function submit() {
+    if (!email) return setState({ msg: "Add your email first.", type: "err" });
+    if (picked.length === 0)
+      return setState({ msg: "Tick at least one sport (or Select all).", type: "err" });
+    setBusy(true);
+    setState({ msg: "", type: "" });
+    try {
+      const r = await fetch(`${API}/api/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, sports: picked }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Failed");
+      setState({ msg: "Done! You'll get an email whenever one of these is posted.", type: "ok" });
+      setEmail("");
+      setPicked([]);
+    } catch (e) {
+      setState({ msg: e.message, type: "err" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="section" id="notify">
+      <div className="card notify">
+        <div className="head">
+          <div className="bell">🔔</div>
+          <h2>Get an email when a game is posted</h2>
+        </div>
+        <p className="hint">
+          Optional — pick the sports you care about and we&rsquo;ll email you the
+          ground, time and slots left whenever one is hosted. No account needed.
+        </p>
+
+        <div className="field">
+          <label>Your email</label>
+          <input
+            type="email"
+            placeholder="you@gmail.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+
+        <div className="pick-head">
+          <label>Sports you want alerts for</label>
+          <span className="note">Choose as many as you like</span>
+        </div>
+        <div className="pick-head" style={{ marginTop: 2 }}>
+          <span className="count">
+            {picked.length === 0
+              ? "None selected yet"
+              : `${picked.length} sport${picked.length > 1 ? "s" : ""} selected`}
+          </span>
+        </div>
+
+        <div className="checkgrid">
+          <button
+            type="button"
+            className={`checkitem all ${allOn ? "on" : ""}`}
+            aria-pressed={allOn}
+            onClick={toggleAll}
+          >
+            <span className="box">{allOn ? "✓" : ""}</span>
+            {allOn ? "All sports selected" : "Select all sports"}
+          </button>
+
+          {SPORTS.map((s) => {
+            const on = picked.includes(s.name);
+            return (
+              <button
+                type="button"
+                key={s.name}
+                className={`checkitem ${on ? "on" : ""}`}
+                aria-pressed={on}
+                onClick={() => toggle(s.name)}
+              >
+                <span className="box">{on ? "✓" : ""}</span>
+                {s.name}
+                <span className="sportdot" style={{ background: s.color }} />
+              </button>
+            );
+          })}
+        </div>
+
+        <button className="btn" onClick={submit} disabled={busy}>
+          {busy ? "Saving…" : "Notify me"}
+        </button>
+        {state.msg && <p className={`msg ${state.type}`}>{state.msg}</p>}
+      </div>
+    </section>
   );
 }
 
