@@ -272,7 +272,7 @@ function BrowseGames({ games, hostSet, mine, onJoin, onPatchHost, onCancel, onPa
   if (games.length === 0)
     return (
       <div className="card empty">
-        No games yet. Switch to <b>Host a game</b> and set one up — everyone
+        No games yet. Switch to <b>Host a game</b> and set one up - everyone
         following that sport gets an email right away.
       </div>
     );
