@@ -37,34 +37,34 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 
 let PID = 100;
 const SEED = [
-  {
-    id: 1, sport: "Badminton", hall: "LLR", host_name: "Arjun",
-    host_hall: "RPH", host_year: "3rd Year", host_companions: 1,
-    players_needed: 4, game_date: inDays(0), game_time: "18:30",
-    notes: "Bring your own racquet. Casual doubles, all levels welcome.",
-    players: [{ id: 11, name: "Meera", hall: "MS", year: "2nd Year", companions: 0 }],
-  },
-  {
-    id: 2, sport: "Football", hall: "MMM", host_name: "Ravi",
-    host_hall: "Nehru", host_year: "M.Tech", host_companions: 3,
-    players_needed: 10, game_date: inDays(1), game_time: "17:00",
-    notes: "5-a-side under the lights. Studs recommended.",
-    players: [
-      { id: 12, name: "Kabir", hall: "Patel", year: "4th Year", companions: 1 },
-      { id: 13, name: "Neha", hall: "SNVH", year: "1st Year", companions: 0 },
-    ],
-  },
-  {
-    id: 3, sport: "Basketball", hall: "Azad", host_name: "Ishaan",
-    host_hall: "Azad", host_year: "2nd Year", host_companions: 0,
-    players_needed: 6, game_date: inDays(2), game_time: "20:00",
-    notes: "",
-    players: [
-      { id: 14, name: "Dev", hall: "JCB", year: "3rd Year", companions: 0 },
-      { id: 15, name: "Sana", hall: "MS", year: "PhD", companions: 1 },
-      { id: 16, name: "Rohit", hall: "VS", year: "5th Year", companions: 0 },
-    ],
-  },
+  // {
+  //   id: 1, sport: "Badminton", hall: "LLR", host_name: "Arjun",
+  //   host_hall: "RPH", host_year: "3rd Year", host_companions: 1,
+  //   players_needed: 4, game_date: inDays(0), game_time: "18:30",
+  //   notes: "Bring your own racquet. Casual doubles, all levels welcome.",
+  //   players: [{ id: 11, name: "Meera", hall: "MS", year: "2nd Year", companions: 0 }],
+  // },
+  // {
+  //   id: 2, sport: "Football", hall: "MMM", host_name: "Ravi",
+  //   host_hall: "Nehru", host_year: "M.Tech", host_companions: 3,
+  //   players_needed: 10, game_date: inDays(1), game_time: "17:00",
+  //   notes: "5-a-side under the lights. Studs recommended.",
+  //   players: [
+  //     { id: 12, name: "Kabir", hall: "Patel", year: "4th Year", companions: 1 },
+  //     { id: 13, name: "Neha", hall: "SNVH", year: "1st Year", companions: 0 },
+  //   ],
+  // },
+  // {
+  //   id: 3, sport: "Basketball", hall: "Azad", host_name: "Ishaan",
+  //   host_hall: "Azad", host_year: "2nd Year", host_companions: 0,
+  //   players_needed: 6, game_date: inDays(2), game_time: "20:00",
+  //   notes: "",
+  //   players: [
+  //     { id: 14, name: "Dev", hall: "JCB", year: "3rd Year", companions: 0 },
+  //     { id: 15, name: "Sana", hall: "MS", year: "PhD", companions: 1 },
+  //     { id: 16, name: "Rohit", hall: "VS", year: "5th Year", companions: 0 },
+  //   ],
+  // },
 ];
 
 export default function App() {
